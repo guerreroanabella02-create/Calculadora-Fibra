@@ -1,0 +1,2904 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#F5F0EB">
+<title>Calculadora de Fibra · Gut.Blueprint</title>
+<meta name="description" content="Calculadora educativa de fibra diaria. Descubre cuánta fibra comes y cómo se compara con la recomendación científica.">
+
+<!-- Fuentes desde Google Fonts (versión single-file para prueba).
+     Playfair Display: 400, 400i, 700, 700i, 900 · Montserrat: 400, 500, 600, 700 -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Montserrat:wght@400;500;600;700&display=swap">
+
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  :root {
+    --cream: #F5F0EB;
+    --sage: #9CAF88;
+    --sage-soft: #C4D1B5;
+    --sage-bg: rgba(156, 175, 136, 0.12);
+    --beige: #D4C5A9;
+    --gris: #A8A9AD;
+    --gris-soft: rgba(168, 169, 173, 0.15);
+    --verde-oscuro: #3D4A3E;
+    --mostaza: #C9A961;
+    --mostaza-dark: #A88A48;
+    --mostaza-bg: rgba(201, 169, 97, 0.12);
+    --rojo-suave: #B87060;
+    --rojo-bg: #F5E6E2;
+    --naranja-suave: #D4A574;
+  }
+
+  body {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--cream);
+    color: var(--verde-oscuro);
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ===== SECTION VISIBILITY ===== */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Padding extra solo cuando counter sticky está visible (pantalla 2) */
+  body.has-sticky { padding-bottom: 110px; }
+
+  /* ===== LAYOUT ===== */
+  .container {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* ===== HEADER · Logo horizontal ===== */
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 8px;
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .logo-row1 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1;
+  }
+
+  .logo-gut {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 34px;
+    letter-spacing: 1px;
+    color: var(--verde-oscuro);
+    line-height: 1;
+  }
+
+  .logo-curve { width: 22px; height: 30px; flex-shrink: 0; }
+
+  .logo-blueprint {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: 13px;
+    letter-spacing: 4.5px;
+    color: var(--verde-oscuro);
+    line-height: 1;
+    padding: 8px 4px 5px 4px;
+    border-bottom: 1px solid var(--sage);
+    margin-top: 2px;
+    text-align: center;
+  }
+
+  /* ===== TOP BAR (pantallas 2 y 3) ===== */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+  }
+
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--verde-oscuro);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mini-logo {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: var(--verde-oscuro);
+  }
+
+  .mini-logo svg { width: 14px; height: 18px; }
+
+  /* ===== STEP INDICATOR ===== */
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--sage);
+    font-weight: 500;
+  }
+
+  .step-dots { display: flex; gap: 4px; }
+  .step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gris-soft); }
+  .step-dot.active { background: var(--sage); }
+  .step-dot.done { background: var(--sage); opacity: 0.5; }
+
+  /* ===== HERO / HEADLINE ===== */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 12px 0 8px;
+  }
+
+  .eyebrow {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--sage);
+  }
+
+  .headline {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(30px, 8.5vw, 38px);
+    line-height: 1.1;
+    color: var(--verde-oscuro);
+    letter-spacing: -0.5px;
+  }
+
+  .headline.smaller { font-size: clamp(26px, 7vw, 32px); line-height: 1.15; }
+  .headline em { font-style: italic; font-weight: 400; }
+
+  .subhead, .lead {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--verde-oscuro);
+    opacity: 0.85;
+  }
+
+  .lead { font-size: 14px; opacity: 0.8; }
+
+  /* ===== STAT CARD ===== */
+  .stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px 22px;
+    background: var(--sage-bg);
+    border-left: 3px solid var(--sage);
+    border-radius: 4px;
+  }
+
+  .stat-number {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 900;
+    font-size: 42px;
+    line-height: 1;
+    color: var(--sage);
+    letter-spacing: -1px;
+  }
+
+  .stat-label {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--verde-oscuro);
+  }
+
+  .stat-source {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 400;
+    font-size: 10px;
+    color: var(--gris);
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  .stat-latam {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--verde-oscuro);
+    opacity: 0.78;
+    padding: 0 6px;
+    margin-top: -16px;
+  }
+
+  .stat-latam strong { font-weight: 600; opacity: 1; }
+
+  .stat-latam-source {
+    display: block;
+    font-size: 10px;
+    color: var(--gris);
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ===== HOW IT WORKS ===== */
+  .how-section { display: flex; flex-direction: column; gap: 14px; }
+
+  .how-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--verde-oscuro);
+  }
+
+  .how-steps { display: flex; flex-direction: column; gap: 10px; list-style: none; }
+
+  .how-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--verde-oscuro);
+  }
+
+  .how-step-num {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--sage);
+    color: white;
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ===== BANDERAS ROJAS (Pantalla 1) ===== */
+  .red-flags {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    background: white;
+    border-radius: 6px;
+    border: 1px solid var(--gris-soft);
+  }
+
+  .red-flags-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--verde-oscuro);
+    line-height: 1.4;
+  }
+
+  .red-flags-subtitle {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--gris);
+    line-height: 1.5;
+  }
+
+  .red-flags-list { display: flex; flex-direction: column; gap: 10px; list-style: none; margin-top: 4px; }
+
+  .red-flag-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--verde-oscuro);
+    user-select: none;
+  }
+
+  .red-flag-item input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    accent-color: var(--rojo-suave);
+    cursor: pointer;
+  }
+
+  .alert-box {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    background: var(--rojo-bg);
+    border-radius: 6px;
+    border-left: 3px solid var(--rojo-suave);
+  }
+
+  .alert-box.visible { display: flex; }
+
+  .alert-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--rojo-suave);
+    letter-spacing: 0.3px;
+  }
+
+  .alert-text {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 400;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--verde-oscuro);
+  }
+
+  /* ===== CTA ===== */
+  .cta-wrap { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+
+  .cta-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 18px 24px;
+    background: var(--mostaza);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cta-button:hover { background: var(--mostaza-dark); }
+  .cta-button:active { transform: translateY(1px); }
+
+  .cta-button.disabled {
+    background: var(--gris);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .cta-button.disabled:hover { background: var(--gris); }
+
+  .cta-arrow { font-size: 18px; line-height: 1; }
+
+  .cta-meta {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    color: var(--gris);
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  /* ===== DISCLAIMER ===== */
+  .disclaimer {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--gris);
+    padding: 14px 16px;
+    background: rgba(168, 169, 173, 0.08);
+    border-radius: 4px;
+  }
+
+  /* ===== ACCORDION GENÉRICO ===== */
+  .accordion {
+    background: white;
+    border: 1px solid var(--gris-soft);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .accordion-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px;
+    background: white;
+    border: none;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    text-align: left;
+    color: var(--verde-oscuro);
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s ease;
+  }
+
+  .accordion-trigger:hover { background: rgba(156, 175, 136, 0.04); }
+
+  .accordion-trigger-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .accordion-icon { font-size: 20px; line-height: 1; flex-shrink: 0; }
+
+  .accordion-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .accordion-title {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .accordion-subtitle {
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--gris);
+    line-height: 1.3;
+  }
+
+  .accordion-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .accordion-count {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sage);
+    background: var(--sage-bg);
+    padding: 3px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .accordion-count.empty { color: var(--gris); background: var(--gris-soft); }
+
+  .accordion-chevron {
+    width: 16px;
+    height: 16px;
+    color: var(--gris);
+    transition: transform 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .accordion.open .accordion-chevron { transform: rotate(180deg); }
+
+  .accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+
+  .accordion.open .accordion-content { max-height: 4000px; }
+
+  .accordion-inner {
+    padding: 4px 18px 16px;
+    border-top: 1px solid var(--gris-soft);
+  }
+
+  /* ===== CONTRAINDICACIONES (Pantalla 2) ===== */
+  .contra-accordion .accordion-icon { font-size: 14px; }
+
+  .contra-text {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--verde-oscuro);
+    margin-top: 14px;
+  }
+
+  .contra-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .contra-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--verde-oscuro);
+    user-select: none;
+  }
+
+  .contra-item input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--naranja-suave);
+    cursor: pointer;
+  }
+
+  .contra-note {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--gris);
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: var(--gris-soft);
+    border-radius: 4px;
+    border-left: 2px solid var(--gris);
+  }
+
+  .contra-warning {
+    display: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--verde-oscuro);
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: rgba(212, 165, 116, 0.18);
+    border-radius: 4px;
+    border-left: 3px solid var(--naranja-suave);
+  }
+
+  .contra-warning.visible { display: block; }
+
+  .contra-warning strong {
+    color: var(--naranja-suave);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  /* ===== FOOD ITEMS ===== */
+  .food-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--gris-soft);
+  }
+
+  .food-item:last-child { border-bottom: none; }
+
+  .food-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .food-name {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+    font-size: 13.5px;
+    line-height: 1.3;
+    color: var(--verde-oscuro);
+  }
+
+  .food-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    color: var(--gris);
+    line-height: 1.3;
+  }
+
+  .food-meta-portion { font-weight: 400; }
+  .food-meta-fiber { font-weight: 600; color: var(--sage); }
+
+  /* ===== STEPPER ===== */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--cream);
+    border-radius: 22px;
+    padding: 3px;
+    flex-shrink: 0;
+  }
+
+  .stepper-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: white;
+    color: var(--verde-oscuro);
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+    line-height: 1;
+  }
+
+  .stepper-btn:hover { background: var(--sage); color: white; }
+  .stepper-btn:active { transform: scale(0.92); }
+
+  .stepper-btn.minus:disabled {
+    background: transparent;
+    color: var(--gris);
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .stepper-btn.minus:disabled:hover { background: transparent; color: var(--gris); }
+
+  .stepper-value {
+    min-width: 32px;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--verde-oscuro);
+    padding: 0 6px;
+  }
+
+  .stepper-value.zero { color: var(--gris); }
+
+  .food-item.active .stepper { background: var(--sage-bg); }
+  .food-item.active .food-name { color: var(--sage); font-weight: 600; }
+
+  /* ===== STICKY COUNTER (Pantalla 2) ===== */
+  .sticky-counter {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--cream);
+    border-top: 1px solid var(--gris-soft);
+    box-shadow: 0 -4px 20px rgba(61, 74, 62, 0.08);
+    padding: 14px 24px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 100;
+    display: none; /* Solo visible cuando pantalla 2 está activa */
+  }
+
+  .sticky-counter.visible { display: block; }
+
+  .sticky-inner {
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .counter-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+  .counter-label {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gris);
+    font-weight: 500;
+  }
+
+  .counter-value { display: flex; align-items: baseline; gap: 4px; }
+
+  .counter-number {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 26px;
+    color: var(--sage);
+    line-height: 1;
+    letter-spacing: -0.5px;
+    transition: color 0.3s ease;
+  }
+
+  .counter-number.has-value { color: var(--mostaza); }
+
+  .counter-unit {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    color: var(--verde-oscuro);
+    font-weight: 500;
+  }
+
+  .counter-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 18px;
+    background: var(--mostaza);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    white-space: nowrap;
+  }
+
+  .counter-cta:hover { background: var(--mostaza-dark); }
+  .counter-cta:active { transform: translateY(1px); }
+
+  .counter-cta.disabled {
+    background: var(--gris);
+    cursor: not-allowed;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* ===== EMPTY / LOADING ===== */
+  .loading {
+    padding: 40px 20px;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    color: var(--gris);
+  }
+
+  /* ===== SIGNATURE ===== */
+  .signature {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 24px 0 8px;
+  }
+
+  .signature-line {
+    width: 40px;
+    height: 1px;
+    background: var(--sage);
+    opacity: 0.5;
+  }
+
+  .signature-text {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--mostaza);
+    letter-spacing: 0.5px;
+  }
+
+  .signature-text.smaller { font-size: 16px; }
+
+  /* ===== PANTALLA 3: RESULTADO ===== */
+
+  /* Hero del resultado */
+  .result-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 4px 0;
+  }
+
+  .result-eyebrow {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--sage);
+    font-weight: 500;
+  }
+
+  .result-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(26px, 7vw, 32px);
+    line-height: 1.15;
+    color: var(--verde-oscuro);
+    letter-spacing: -0.5px;
+  }
+
+  .result-title em { font-style: italic; font-weight: 400; }
+
+  /* Big number + unidad */
+  .big-number-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 32px 24px 28px;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid var(--gris-soft);
+    text-align: center;
+  }
+
+  .big-number-label {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gris);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .big-number {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 900;
+    font-size: clamp(72px, 22vw, 96px);
+    line-height: 0.95;
+    color: var(--verde-oscuro);
+    letter-spacing: -3px;
+  }
+
+  .big-number-unit {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--verde-oscuro);
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+
+  /* Semáforo (4 niveles) */
+  .semaphore {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 8px;
+  }
+
+  /* Estados */
+  .semaphore.optimo { background: rgba(156, 175, 136, 0.18); border-left: 3px solid var(--sage); }
+  .semaphore.aceptable { background: rgba(201, 169, 97, 0.15); border-left: 3px solid var(--mostaza); }
+  .semaphore.insuficiente { background: rgba(212, 165, 116, 0.18); border-left: 3px solid var(--naranja-suave); }
+  .semaphore.bajo { background: var(--rojo-bg); border-left: 3px solid var(--rojo-suave); }
+
+  .semaphore-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .semaphore-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .semaphore.optimo .semaphore-dot { background: var(--sage); }
+  .semaphore.aceptable .semaphore-dot { background: var(--mostaza); }
+  .semaphore.insuficiente .semaphore-dot { background: var(--naranja-suave); }
+  .semaphore.bajo .semaphore-dot { background: var(--rojo-suave); }
+
+  .semaphore-label {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .semaphore.optimo .semaphore-label { color: var(--sage); }
+  .semaphore.aceptable .semaphore-label { color: var(--mostaza-dark); }
+  .semaphore.insuficiente .semaphore-label { color: var(--naranja-suave); }
+  .semaphore.bajo .semaphore-label { color: var(--rojo-suave); }
+
+  .semaphore-message {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--verde-oscuro);
+  }
+
+  /* Barra horizontal */
+  .bar-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0;
+  }
+
+  .bar-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--verde-oscuro);
+  }
+
+  /* Contenedor más alto: deja sitio para etiqueta usuario arriba, barra al medio,
+     y dos filas de etiquetas escalonadas debajo. */
+  .bar-container {
+    position: relative;
+    width: 100%;
+    height: 110px;
+    margin-top: 8px;
+  }
+
+  /* Track centrada verticalmente. Top fijo a 36px del contenedor de 110px. */
+  .bar-track {
+    position: absolute;
+    top: 36px;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(to right,
+      var(--rojo-bg) 0%,
+      var(--rojo-bg) 33%,
+      rgba(212, 165, 116, 0.3) 33%,
+      rgba(212, 165, 116, 0.3) 50%,
+      rgba(201, 169, 97, 0.3) 50%,
+      rgba(201, 169, 97, 0.3) 60%,
+      rgba(156, 175, 136, 0.4) 60%,
+      rgba(156, 175, 136, 0.4) 100%
+    );
+    border-radius: 4px;
+  }
+
+  /* Líneas verticales de referencia — más largas (32px) para conectar con etiqueta.
+     Por defecto van a la fila inferior (corta). El modificador .extended las alarga
+     para llegar a la fila inferior-2 (escalonada más abajo). */
+  .bar-marker {
+    position: absolute;
+    top: 22px;
+    width: 2px;
+    height: 36px;
+    background: var(--gris);
+    transform: translateX(-50%);
+    opacity: 0.7;
+  }
+
+  .bar-marker.extended {
+    height: 56px;
+  }
+
+  /* Etiquetas escalonadas en dos filas:
+     - Fila 1 (top: 64px): Media España, Óptimo
+     - Fila 2 (top: 84px): Mínimo (la del medio, escalonada)
+     Esto evita el solapamiento entre 36% (Media) – 50% (Mínimo) – 60% (Óptimo) */
+  .bar-marker-label {
+    position: absolute;
+    top: 64px;
+    transform: translateX(-50%);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--verde-oscuro);
+    opacity: 0.75;
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+    line-height: 1;
+  }
+
+  .bar-marker-label.row-2 {
+    top: 84px;
+  }
+
+  /* Punto del usuario: queda perfectamente centrado en la barra (top: 36 + 8/2 - 14/2 = 33) */
+  .bar-user-marker {
+    position: absolute;
+    top: 33px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--mostaza);
+    border: 3px solid white;
+    box-shadow: 0 2px 8px rgba(201, 169, 97, 0.4);
+    transform: translateX(-50%);
+    transition: left 0.4s ease;
+    z-index: 2;
+  }
+
+  /* Etiqueta del usuario flota encima de la barra */
+  .bar-user-label {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--mostaza);
+    white-space: nowrap;
+    background: white;
+    padding: 4px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--mostaza);
+    transition: left 0.4s ease;
+    z-index: 3;
+  }
+
+  /* (Pseudo-elemento de flecha eliminado; la etiqueta del usuario ahora flota
+     en la parte superior del contenedor, no apunta directamente al marker) */
+
+  .bar-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    margin-top: 16px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--verde-oscuro);
+  }
+
+  .bar-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.3;
+  }
+
+  .bar-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Email gate */
+  .email-gate {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 22px;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid var(--sage);
+    margin: 4px 0;
+  }
+
+  .email-gate-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sage-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sage);
+    flex-shrink: 0;
+  }
+
+  .email-gate-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1.25;
+    color: var(--verde-oscuro);
+  }
+
+  .email-gate-text {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--verde-oscuro);
+    opacity: 0.85;
+  }
+
+  .email-gate-text strong { color: var(--mostaza-dark); font-weight: 600; opacity: 1; }
+
+  .email-gate-perks {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 4px 0;
+  }
+
+  .email-gate-perk {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--verde-oscuro);
+  }
+
+  .email-gate-perk svg {
+    width: 14px;
+    height: 14px;
+    color: var(--sage);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Form embebible (placeholder estética de marca) */
+  .email-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .email-input-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .email-input {
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--cream);
+    border: 1px solid var(--gris-soft);
+    border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    color: var(--verde-oscuro);
+    transition: border-color 0.15s ease, background 0.15s ease;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .email-input::placeholder { color: var(--gris); }
+
+  .email-input:focus {
+    outline: none;
+    border-color: var(--sage);
+    background: white;
+  }
+
+  .email-input.error {
+    border-color: var(--rojo-suave);
+    background: var(--rojo-bg);
+  }
+
+  .email-error-msg {
+    display: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    color: var(--rojo-suave);
+    padding-left: 4px;
+  }
+
+  .email-error-msg.visible { display: block; }
+
+  .email-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px 24px;
+    background: var(--mostaza);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .email-submit:hover { background: var(--mostaza-dark); }
+  .email-submit:active { transform: translateY(1px); }
+  .email-submit:disabled {
+    background: var(--gris);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .email-privacy {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--gris);
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  /* Comentario para reemplazar con MailerLite */
+  .mailerlite-placeholder-note {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: rgba(201, 169, 97, 0.08);
+    border-left: 2px solid var(--mostaza);
+    border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--gris);
+    font-style: italic;
+  }
+
+  /* Sección revelada (insight + plan + CTA premium) */
+  .revealed-content {
+    display: none;
+    flex-direction: column;
+    gap: 24px;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .revealed-content.visible { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Insight personalizado */
+  .insight-card {
+    padding: 24px 22px;
+    background: var(--sage-bg);
+    border-radius: 8px;
+  }
+
+  .insight-eyebrow {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--sage);
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .insight-text {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--verde-oscuro);
+    letter-spacing: -0.2px;
+  }
+
+  .insight-text em { font-style: italic; }
+  .insight-text strong { font-weight: 700; }
+
+  /* Sugerencias */
+  .suggestions-section { display: flex; flex-direction: column; gap: 12px; }
+
+  .suggestions-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--verde-oscuro);
+  }
+
+  .suggestions-list { display: flex; flex-direction: column; gap: 10px; list-style: none; }
+
+  .suggestion-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: white;
+    border-radius: 6px;
+    border: 1px solid var(--gris-soft);
+  }
+
+  .suggestion-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .suggestion-content { flex: 1; min-width: 0; }
+
+  .suggestion-name {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+    font-size: 13.5px;
+    color: var(--verde-oscuro);
+    line-height: 1.3;
+  }
+
+  .suggestion-meta {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    color: var(--gris);
+    margin-top: 2px;
+  }
+
+  .suggestion-fiber {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--sage);
+    flex-shrink: 0;
+  }
+
+  /* Variante warning: usada cuando hay obstrucción/estenosis y no podemos
+     dar sugerencias genéricas seguras. Visual distinto al verde habitual. */
+  .suggestion-item.suggestion-warning {
+    background: rgba(212, 165, 116, 0.12);
+    border-color: var(--naranja-suave);
+    border-left: 3px solid var(--naranja-suave);
+  }
+
+  .suggestion-item.suggestion-warning .suggestion-name {
+    font-weight: 600;
+    color: var(--verde-oscuro);
+  }
+
+  /* Disclaimer de intolerancias debajo de las sugerencias.
+     Discreto, no asustar; honesto con la limitación de la herramienta. */
+  .suggestions-disclaimer {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--gris);
+    padding: 12px 14px;
+    background: rgba(168, 169, 173, 0.08);
+    border-radius: 4px;
+    margin-top: 4px;
+  }
+
+  /* Aviso por condiciones */
+  .conditions-note {
+    padding: 16px 18px;
+    background: rgba(212, 165, 116, 0.15);
+    border-radius: 6px;
+    border-left: 3px solid var(--naranja-suave);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--verde-oscuro);
+  }
+
+  .conditions-note strong {
+    color: var(--naranja-suave);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  /* CTA Premium */
+  .premium-cta {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 28px 22px;
+    background: var(--verde-oscuro);
+    border-radius: 8px;
+    color: white;
+    text-align: center;
+  }
+
+  .premium-eyebrow {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--mostaza);
+    font-weight: 600;
+  }
+
+  .premium-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.25;
+    color: white;
+    letter-spacing: -0.3px;
+  }
+
+  .premium-title em { font-style: italic; font-weight: 400; }
+
+  .premium-subtitle {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgba(245, 240, 235, 0.85);
+    margin-top: 4px;
+    text-align: center;
+  }
+
+  .premium-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0;
+    text-align: left;
+  }
+
+  .premium-feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .premium-feature svg {
+    width: 14px;
+    height: 14px;
+    color: var(--mostaza);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .premium-price {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    margin: 4px 0;
+  }
+
+  .premium-price-value {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 900;
+    font-size: 38px;
+    color: var(--mostaza);
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  .premium-price-unit {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 500;
+  }
+
+  .premium-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 16px 24px;
+    background: var(--mostaza);
+    color: var(--verde-oscuro);
+    border: none;
+    border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .premium-button:hover { background: white; }
+
+  .premium-meta {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.55);
+    letter-spacing: 0.5px;
+  }
+
+  /* Bibliografía colapsable */
+  .biblio-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    color: var(--gris);
+    text-decoration: underline;
+    padding: 8px 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .biblio-content {
+    display: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    line-height: 1.6;
+    color: var(--gris);
+    padding: 12px 14px;
+    background: rgba(168, 169, 173, 0.08);
+    border-radius: 4px;
+  }
+
+  .biblio-content.visible { display: block; }
+
+  .biblio-content p { margin-bottom: 6px; }
+
+  /* ===== iOS safe area ===== */
+  @supports (padding: max(0px)) {
+    .container { padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+  }
+</style>
+
+</head>
+<body>
+
+<!-- ================================== -->
+
+<!-- ===== PANTALLA 1: LANDING ======== -->
+
+<!-- ================================== -->
+
+<section class="screen active" id="screen1">
+  <div class="container">
+
+```
+<!-- Logo horizontal -->
+<header class="header">
+  <div class="logo" aria-label="Gut Blueprint">
+    <div class="logo-row1">
+      <span class="logo-gut">GUT</span>
+      <svg class="logo-curve" viewBox="0 0 30 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M20 7C20 7 8 11 8 18C8 25 21 24 21 31C21 37 9 41 9 41" stroke="#9CAF88" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+        <circle cx="20" cy="7" r="2.8" fill="#9CAF88"/>
+        <circle cx="9" cy="41" r="2.8" fill="#9CAF88"/>
+      </svg>
+    </div>
+    <span class="logo-blueprint">BLUEPRINT</span>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <span class="eyebrow">Calculadora educativa · Gratuita</span>
+  <h1 class="headline">¿Sabes cuánta <em>fibra</em> comes al día?</h1>
+  <p class="subhead">El 80% de españoles no llega al mínimo recomendado. Descúbrelo en 2 minutos.</p>
+</section>
+
+<!-- Stat España -->
+<div class="stat-card">
+  <span class="stat-number">17–19g</span>
+  <span class="stat-label">Consumo medio en España al día.<br>El mínimo recomendado por la EFSA es <strong>25g</strong>.</span>
+  <span class="stat-source">Fuente: Estudio ANIBES — Fundación Española de Nutrición</span>
+</div>
+
+<!-- LATAM -->
+<p class="stat-latam">
+  En Latinoamérica el consumo es aún menor: <strong>14.6–17g/día</strong> de media.
+  <span class="stat-latam-source">Fuente: Estudio ELANS · 8 países latinoamericanos</span>
+</p>
+
+<!-- Cómo funciona -->
+<section class="how-section">
+  <h2 class="how-title">Cómo funciona</h2>
+  <ol class="how-steps">
+    <li class="how-step">
+      <span class="how-step-num">1</span>
+      <span>Selecciona los alimentos que comiste ayer y sus porciones.</span>
+    </li>
+    <li class="how-step">
+      <span class="how-step-num">2</span>
+      <span>Calculamos tu fibra total y la comparamos con la recomendación científica.</span>
+    </li>
+    <li class="how-step">
+      <span class="how-step-num">3</span>
+      <span>Recibes tu resultado y un mini-plan personalizado por email.</span>
+    </li>
+  </ol>
+</section>
+
+<!-- Banderas rojas -->
+<section class="red-flags">
+  <h3 class="red-flags-title">Antes de empezar — un momento</h3>
+  <p class="red-flags-subtitle">Si experimentas alguno de estos síntomas, esta herramienta no es apropiada para ti ahora mismo. Marca lo que aplique:</p>
+  <ul class="red-flags-list">
+    <li><label class="red-flag-item"><input type="checkbox" class="red-flag-check" data-flag="sangre"><span>Sangre en heces</span></label></li>
+    <li><label class="red-flag-item"><input type="checkbox" class="red-flag-check" data-flag="peso"><span>Pérdida de peso involuntaria</span></label></li>
+    <li><label class="red-flag-item"><input type="checkbox" class="red-flag-check" data-flag="dolor"><span>Dolor abdominal severo</span></label></li>
+    <li><label class="red-flag-item"><input type="checkbox" class="red-flag-check" data-flag="fiebre"><span>Fiebre persistente</span></label></li>
+  </ul>
+</section>
+
+<!-- Alerta -->
+<div class="alert-box" id="alertBox" role="alert" aria-live="polite">
+  <span class="alert-title">⚠ ATENCIÓN</span>
+  <p class="alert-text">Estas señales requieren consulta médica inmediata. Esta herramienta no es apropiada para tu caso ahora mismo. Te recomendamos contactar con un profesional de salud colegiado.</p>
+</div>
+
+<!-- CTA -->
+<div class="cta-wrap">
+  <button type="button" class="cta-button" id="ctaToScreen2" data-nav="screen2">
+    <span>Calcular mi fibra</span>
+    <span class="cta-arrow">→</span>
+  </button>
+  <span class="cta-meta">Tarda menos de 2 minutos · 100% gratuito</span>
+</div>
+
+<!-- Disclaimer -->
+<div class="disclaimer">
+  Esta calculadora es una herramienta educativa basada en valores de referencia oficiales (EFSA, BEDCA, AHA 2024). No reemplaza el diagnóstico ni el consejo médico o nutricional profesional. Si tienes condiciones digestivas, intolerancias o síntomas persistentes, consulta a un profesional de salud colegiado.
+</div>
+
+<!-- Firma -->
+<div class="signature">
+  <span class="signature-line"></span>
+  <span class="signature-text">Depende de ti.</span>
+</div>
+```
+
+  </div>
+</section>
+
+<!-- ================================== -->
+
+<!-- ===== PANTALLA 2: ALIMENTOS ====== -->
+
+<!-- ================================== -->
+
+<section class="screen" id="screen2">
+  <div class="container">
+
+```
+<!-- Top bar -->
+<div class="top-bar">
+  <button type="button" class="back-btn" data-nav="screen1" aria-label="Volver">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+    Volver
+  </button>
+  <div class="mini-logo">
+    <span>GUT</span>
+    <svg viewBox="0 0 30 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M20 7C20 7 8 11 8 18C8 25 21 24 21 31C21 37 9 41 9 41" stroke="#9CAF88" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="20" cy="7" r="3" fill="#9CAF88"/>
+      <circle cx="9" cy="41" r="3" fill="#9CAF88"/>
+    </svg>
+  </div>
+</div>
+
+<!-- Step indicator -->
+<div class="step-indicator">
+  <span>Paso 2 de 3</span>
+  <div class="step-dots">
+    <span class="step-dot done"></span>
+    <span class="step-dot active"></span>
+    <span class="step-dot"></span>
+  </div>
+</div>
+
+<!-- Headline -->
+<div>
+  <h1 class="headline smaller">¿Qué <em>comiste</em> ayer?</h1>
+  <p class="lead" style="margin-top: 12px;">Selecciona los alimentos y ajusta las porciones. No tiene que ser perfecto — una aproximación honesta sirve.</p>
+</div>
+
+<!-- Contraindicaciones -->
+<div class="accordion contra-accordion" id="contraAccordion">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <div class="accordion-trigger-content">
+      <span class="accordion-icon">⚠️</span>
+      <div class="accordion-titles">
+        <span class="accordion-title">¿Tienes alguna condición digestiva?</span>
+        <span class="accordion-subtitle">Toca para ver consideraciones · Opcional</span>
+      </div>
+    </div>
+    <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+  </button>
+  <div class="accordion-content">
+    <div class="accordion-inner">
+      <p class="contra-text">Si vives con alguna de estas condiciones, te recomendamos consultar con un profesional antes de aumentar tu fibra. Marca lo que aplique para que adaptemos las recomendaciones.</p>
+      <ul class="contra-list">
+        <li><label class="contra-item"><input type="checkbox" class="contra-check" data-condition="sii"><span><strong>Síndrome de intestino irritable (SII)</strong> — algunos prebióticos como inulina y FOS pueden empeorar síntomas.</span></label></li>
+        <li><label class="contra-item"><input type="checkbox" class="contra-check" data-condition="crohn"><span><strong>Enfermedad de Crohn o colitis ulcerosa</strong></span></label></li>
+        <li><label class="contra-item"><input type="checkbox" class="contra-check" data-condition="diverticular"><span><strong>Diverticulitis o diverticulosis</strong></span></label></li>
+        <li><label class="contra-item"><input type="checkbox" class="contra-check" data-condition="obstruccion"><span><strong>Obstrucción intestinal o estenosis diagnosticada</strong> — la fibra puede empeorar el cuadro.</span></label></li>
+        <li><label class="contra-item"><input type="checkbox" class="contra-check" data-condition="alergias"><span><strong>Alergias alimentarias diagnosticadas</strong></span></label></li>
+      </ul>
+      <p class="contra-note">Si tomas medicación habitual (anticoagulantes, antidiabéticos u otros), consulta con tu profesional antes de hacer cambios significativos en tu fibra.</p>
+      <div class="contra-warning" id="contraWarning">
+        <strong>NOTA</strong><br>
+        Tu resultado incluirá ajustes personalizados según las condiciones que has marcado. Recuerda: esto es educativo, no reemplaza consejo profesional.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Categorías de alimentos -->
+<div id="categoriesContainer" class="loading">Cargando alimentos…</div>
+
+<span class="signature-text smaller" style="text-align:center; display:block; margin-top:12px;">Depende de ti.</span>
+```
+
+  </div>
+</section>
+
+<!-- ================================== -->
+
+<!-- ===== PANTALLA 3: RESULTADO ====== -->
+
+<!-- ================================== -->
+
+<section class="screen" id="screen3">
+  <div class="container">
+
+```
+<div class="top-bar">
+  <button type="button" class="back-btn" data-nav="screen2" aria-label="Volver">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+    Volver
+  </button>
+  <div class="mini-logo">
+    <span>GUT</span>
+    <svg viewBox="0 0 30 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M20 7C20 7 8 11 8 18C8 25 21 24 21 31C21 37 9 41 9 41" stroke="#9CAF88" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="20" cy="7" r="3" fill="#9CAF88"/>
+      <circle cx="9" cy="41" r="3" fill="#9CAF88"/>
+    </svg>
+  </div>
+</div>
+
+<div class="step-indicator">
+  <span>Paso 3 de 3</span>
+  <div class="step-dots">
+    <span class="step-dot done"></span>
+    <span class="step-dot done"></span>
+    <span class="step-dot active"></span>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="result-hero">
+  <span class="result-eyebrow">Tu resultado</span>
+  <h1 class="result-title">Comes <em>aproximadamente</em>…</h1>
+</div>
+
+<!-- BIG NUMBER -->
+<div class="big-number-card">
+  <span class="big-number-label">Tu fibra diaria</span>
+  <span class="big-number" id="bigNumber">0</span>
+  <span class="big-number-unit">gramos</span>
+</div>
+
+<!-- SEMÁFORO -->
+<div class="semaphore" id="semaphore">
+  <div class="semaphore-header">
+    <span class="semaphore-dot"></span>
+    <span class="semaphore-label" id="semaphoreLabel">—</span>
+  </div>
+  <p class="semaphore-message" id="semaphoreMessage">—</p>
+</div>
+
+<!-- BARRA HORIZONTAL -->
+<div class="bar-section">
+  <h2 class="bar-title">¿Cómo te comparas?</h2>
+  <div class="bar-container">
+    <div class="bar-track"></div>
+
+    <!-- Marker: Media España (18g, ~36% si MAX_VISUAL=50) — Fila 1 -->
+    <div class="bar-marker" style="left: 36%;"></div>
+    <span class="bar-marker-label" style="left: 36%;">Media España · 18g</span>
+
+    <!-- Marker: Mínimo EFSA (25g, 50%) — Fila 2 (escalonada para evitar solapamiento) -->
+    <div class="bar-marker extended" style="left: 50%;"></div>
+    <span class="bar-marker-label row-2" style="left: 50%;">Mínimo · 25g</span>
+
+    <!-- Marker: Óptimo (30g, 60%) — Fila 1 -->
+    <div class="bar-marker" style="left: 60%;"></div>
+    <span class="bar-marker-label" style="left: 60%;">Óptimo · 30g</span>
+
+    <!-- User marker (posición dinámica) -->
+    <div class="bar-user-marker" id="userMarker" style="left: 0%;"></div>
+    <span class="bar-user-label" id="userLabel" style="left: 0%;">Tú · 0g</span>
+  </div>
+
+  <div class="bar-legend">
+    <div class="bar-legend-item">
+      <span class="bar-legend-dot" style="background: var(--rojo-suave);"></span>
+      <span>Bajo · &lt;15g</span>
+    </div>
+    <div class="bar-legend-item">
+      <span class="bar-legend-dot" style="background: var(--naranja-suave);"></span>
+      <span>Insuficiente · 15–24g</span>
+    </div>
+    <div class="bar-legend-item">
+      <span class="bar-legend-dot" style="background: var(--mostaza);"></span>
+      <span>Aceptable · 25–29g</span>
+    </div>
+    <div class="bar-legend-item">
+      <span class="bar-legend-dot" style="background: var(--sage);"></span>
+      <span>Óptimo · ≥30g</span>
+    </div>
+  </div>
+</div>
+
+<!-- EMAIL GATE -->
+<div class="email-gate" id="emailGate">
+  <div class="email-gate-icon" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+      <polyline points="22,6 12,13 2,6"></polyline>
+    </svg>
+  </div>
+  <div>
+    <h2 class="email-gate-title">Tu mini-plan personalizado, en tu correo</h2>
+    <p class="email-gate-text" style="margin-top: 8px;">Te enviamos tu <strong>insight personalizado</strong>, tres alimentos específicos para tu déficit, y la pieza educativa de la semana.</p>
+  </div>
+  <ul class="email-gate-perks">
+    <li class="email-gate-perk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span>Insight basado en lo que comes (no genérico)</span>
+    </li>
+    <li class="email-gate-perk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span>3 alimentos sugeridos para tu déficit específico</span>
+    </li>
+    <li class="email-gate-perk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span>Sin spam · Te puedes dar de baja en cualquier momento</span>
+    </li>
+  </ul>
+
+  <!--
+    ============================================================
+    ⚠️ PLACEHOLDER FORM — REEMPLAZAR CON CÓDIGO EMBED DE MAILERLITE
+    ============================================================
+    Cuando tengas el form creado en MailerLite:
+    1. En MailerLite → Forms → Embedded forms → Crear form
+    2. Configurar campos: email + custom field "fibra_total" (number)
+    3. Custom field "condiciones" (text) si quieres pasar las marcadas
+    4. Copiar HTML embed code
+    5. Reemplazar todo el bloque <form class="email-form">…</form> abajo
+    6. Mantener el JS hidden inputs si quieres pasar fibra_total y condiciones
+    ============================================================
+  -->
+  <form class="email-form" id="emailForm" novalidate>
+    <div class="email-input-wrap">
+      <input
+        type="email"
+        class="email-input"
+        id="emailInput"
+        placeholder="tu@email.com"
+        autocomplete="email"
+        required>
+      <span class="email-error-msg" id="emailError">Por favor, introduce un email válido.</span>
+    </div>
+
+    <!-- Hidden inputs para pasar a MailerLite -->
+    <input type="hidden" name="fibra_total" id="hiddenFibraTotal" value="0">
+    <input type="hidden" name="condiciones" id="hiddenCondiciones" value="">
+    <input type="hidden" name="nivel" id="hiddenNivel" value="">
+
+    <button type="submit" class="email-submit">
+      <span>Enviarme mi mini-plan</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </form>
+
+  <p class="email-privacy">Al enviar tu email aceptas recibir contenido educativo de Gut.Blueprint. Tus datos están protegidos según la política de privacidad.</p>
+
+  <p class="mailerlite-placeholder-note">⚙️ Form de prueba — sustituir por código embed de MailerLite en producción</p>
+</div>
+
+<!-- CONTENIDO REVELADO TRAS EMAIL -->
+<div class="revealed-content" id="revealedContent">
+
+  <!-- Insight personalizado -->
+  <div class="insight-card">
+    <span class="insight-eyebrow">Tu insight personalizado</span>
+    <p class="insight-text" id="insightText">—</p>
+  </div>
+
+  <!-- Aviso si hay condiciones -->
+  <div class="conditions-note" id="conditionsNote" style="display: none;">
+    <strong>NOTA SEGÚN TUS CONDICIONES</strong><br>
+    <span id="conditionsText" style="margin-top: 6px; display: block;">—</span>
+  </div>
+
+  <!-- Sugerencias -->
+  <div class="suggestions-section">
+    <h2 class="suggestions-title">3 alimentos para tu déficit</h2>
+    <ul class="suggestions-list" id="suggestionsList">
+      <!-- Llenado por JS -->
+    </ul>
+    <p class="suggestions-disclaimer">
+      Si tienes intolerancias específicas (histamina, fructosa, lactosa) u otras sensibilidades,
+      revisa estas sugerencias contra tu lista personal antes de incorporarlas.
+    </p>
+  </div>
+
+  <!-- CTA · Tu Blueprint de Fibra (mini producto pagado) -->
+  <div class="premium-cta">
+    <span class="premium-eyebrow">Tu siguiente paso</span>
+    <h2 class="premium-title">Tu <em>Blueprint de Fibra</em> · 4 Semanas</h2>
+    <p class="premium-subtitle">Tu plan progresivo y personalizable para llegar al óptimo antiinflamatorio sin gases ni efectos secundarios.</p>
+    <ul class="premium-features">
+      <li class="premium-feature">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Plan progresivo de 4 semanas según tu nivel actual de fibra</span>
+      </li>
+      <li class="premium-feature">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Lista de la compra semanal · marcas españolas reales</span>
+      </li>
+      <li class="premium-feature">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Mini-tracker de diversidad · meta 30 plantas/semana</span>
+      </li>
+      <li class="premium-feature">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Guía de tipos de fibra y bonus: Top 30 alimentos altos en fibra en España</span>
+      </li>
+    </ul>
+    <div class="premium-price">
+      <span class="premium-price-value">19€</span>
+      <span class="premium-price-unit">pago único · acceso de por vida</span>
+    </div>
+    <a href="#" class="premium-button">
+      <span>Quiero mi Blueprint</span>
+      <span aria-hidden="true">→</span>
+    </a>
+    <span class="premium-meta">Garantía 14 días · Si no te aporta, te devolvemos el dinero</span>
+  </div>
+</div>
+
+<!-- Bibliografía -->
+<div>
+  <button type="button" class="biblio-toggle" id="biblioToggle">Ver fuentes científicas →</button>
+  <div class="biblio-content" id="biblioContent">
+    <p><strong>Recomendaciones oficiales:</strong> EFSA Panel on Dietetic Products, Nutrition, and Allergies (NDA), 2010. EFSA Journal 8(3):1462.</p>
+    <p><strong>Consumo antiinflamatorio:</strong> Jama HA, Snelson M, Schutte AE, Muir J, Marques FZ. Hypertension. 2024;81(7):1450-1459.</p>
+    <p><strong>Almidón resistente y prebióticos:</strong> Tekin T, Dincer E. Appl Microbiol Biotechnol. 2022;107(2-3):491-515.</p>
+    <p><strong>Datos España:</strong> Estudio ANIBES — Fundación Española de Nutrición.</p>
+    <p><strong>Datos Latinoamérica:</strong> Estudio ELANS (8 países).</p>
+    <p><strong>Composición de alimentos:</strong> BEDCA (Base de Datos Española) · USDA FoodData Central.</p>
+    <p><strong>Diversidad de plantas:</strong> McDonald D, et al. American Gut Project. mSystems. 2018;3(3):e00031-18.</p>
+  </div>
+</div>
+
+<!-- Firma -->
+<div class="signature">
+  <span class="signature-line"></span>
+  <span class="signature-text">Depende de ti.</span>
+</div>
+```
+
+  </div>
+</section>
+
+<!-- STICKY COUNTER (solo visible en pantalla 2) -->
+
+<div class="sticky-counter" id="stickyCounter">
+  <div class="sticky-inner">
+    <div class="counter-info">
+      <span class="counter-label">Llevas</span>
+      <div class="counter-value">
+        <span class="counter-number" id="counterNumber">0.0</span>
+        <span class="counter-unit">g de fibra</span>
+      </div>
+    </div>
+    <button type="button" class="counter-cta disabled" id="ctaResult" data-nav="screen3">
+      Ver resultado
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  // ================================
+  // BASE DE DATOS DE ALIMENTOS
+  // ================================
+  const FOODS_DATA = {
+    "version": "1.0",
+    "categorias": [
+      { "id": "legumbres", "nombre": "Legumbres", "icono": "🫘", "descripcion": "Alta fibra prebiótica · GOS y RS",
+        "alimentos": [
+          { "id": "lentejas", "nombre": "Lentejas cocidas", "porcion": "½ taza (100g)", "fibra": 7.9, "tipo": "prebiotica" },
+          { "id": "garbanzos", "nombre": "Garbanzos cocidos", "porcion": "½ taza (100g)", "fibra": 7.6, "tipo": "prebiotica" },
+          { "id": "alubias_blancas", "nombre": "Alubias blancas cocidas", "porcion": "½ taza (100g)", "fibra": 6.3, "tipo": "prebiotica" },
+          { "id": "alubias_rojas", "nombre": "Alubias rojas cocidas", "porcion": "½ taza (100g)", "fibra": 6.4, "tipo": "prebiotica" },
+          { "id": "guisantes", "nombre": "Guisantes cocidos", "porcion": "½ taza (100g)", "fibra": 5.5, "tipo": "soluble" },
+          { "id": "habas", "nombre": "Habas cocidas", "porcion": "½ taza (100g)", "fibra": 5.4, "tipo": "prebiotica" },
+          { "id": "edamame", "nombre": "Edamame", "porcion": "½ taza (100g)", "fibra": 5.2, "tipo": "prebiotica" }
+        ]},
+      { "id": "cereales", "nombre": "Cereales y pan", "icono": "🌾", "descripcion": "Beta-glucanos y fibra mixta",
+        "alimentos": [
+          { "id": "avena_cocida", "nombre": "Avena cocida", "porcion": "1 bol (200g)", "fibra": 3.4, "tipo": "soluble" },
+          { "id": "salvado_avena", "nombre": "Salvado de avena", "porcion": "2 cdas (15g)", "fibra": 2.3, "tipo": "soluble" },
+          { "id": "quinoa", "nombre": "Quinoa cocida", "porcion": "1 plato (150g)", "fibra": 4.2, "tipo": "mixta" },
+          { "id": "trigo_sarraceno", "nombre": "Trigo sarraceno cocido", "porcion": "1 plato (150g)", "fibra": 4.0, "tipo": "mixta" },
+          { "id": "arroz_integral", "nombre": "Arroz integral cocido", "porcion": "1 plato (150g)", "fibra": 2.7, "tipo": "insoluble" },
+          { "id": "arroz_frio", "nombre": "Arroz cocido y enfriado 24h", "porcion": "1 plato (150g)", "fibra": 2.2, "tipo": "RS" },
+          { "id": "pan_integral", "nombre": "Pan integral", "porcion": "1 rebanada (30g)", "fibra": 2.1, "tipo": "mixta" },
+          { "id": "pasta_integral", "nombre": "Pasta integral cocida", "porcion": "1 plato (100g)", "fibra": 3.2, "tipo": "mixta" },
+          { "id": "cebada", "nombre": "Cebada perlada cocida", "porcion": "1 plato (150g)", "fibra": 5.7, "tipo": "soluble" }
+        ]},
+      { "id": "verduras_prebioticas", "nombre": "Verduras prebióticas", "icono": "🌱", "descripcion": "Inulina y FOS · alimento estrella de la microbiota",
+        "alimentos": [
+          { "id": "alcachofa", "nombre": "Alcachofa", "porcion": "1 unidad mediana (120g)", "fibra": 6.5, "tipo": "prebiotica" },
+          { "id": "puerro", "nombre": "Puerro", "porcion": "1 unidad (90g)", "fibra": 1.6, "tipo": "prebiotica" },
+          { "id": "cebolla", "nombre": "Cebolla", "porcion": "½ unidad (75g)", "fibra": 1.3, "tipo": "prebiotica" },
+          { "id": "ajo", "nombre": "Ajo", "porcion": "2 dientes (10g)", "fibra": 0.2, "tipo": "prebiotica" },
+          { "id": "esparragos", "nombre": "Espárragos", "porcion": "5 unidades (100g)", "fibra": 2.1, "tipo": "prebiotica" },
+          { "id": "endibia", "nombre": "Endibia / achicoria", "porcion": "1 unidad (80g)", "fibra": 2.5, "tipo": "prebiotica" }
+        ]},
+      { "id": "verduras", "nombre": "Verduras y hortalizas", "icono": "🥬", "descripcion": "Mezcla de fibras · base mediterránea",
+        "alimentos": [
+          { "id": "brocoli", "nombre": "Brócoli", "porcion": "1 plato (150g)", "fibra": 3.9, "tipo": "mixta" },
+          { "id": "coles_bruselas", "nombre": "Coles de Bruselas", "porcion": "1 plato (150g)", "fibra": 5.7, "tipo": "mixta" },
+          { "id": "espinacas", "nombre": "Espinacas crudas", "porcion": "1 puñado (80g)", "fibra": 1.8, "tipo": "mixta" },
+          { "id": "espinacas_cocidas", "nombre": "Espinacas cocidas", "porcion": "1 plato (150g)", "fibra": 3.3, "tipo": "mixta" },
+          { "id": "acelgas", "nombre": "Acelgas cocidas", "porcion": "1 plato (150g)", "fibra": 2.4, "tipo": "mixta" },
+          { "id": "zanahoria", "nombre": "Zanahoria", "porcion": "1 unidad mediana (80g)", "fibra": 2.2, "tipo": "mixta" },
+          { "id": "calabaza", "nombre": "Calabaza cocida", "porcion": "1 plato (150g)", "fibra": 3.0, "tipo": "soluble" },
+          { "id": "pimiento", "nombre": "Pimiento rojo", "porcion": "½ unidad (75g)", "fibra": 1.6, "tipo": "mixta" },
+          { "id": "tomate", "nombre": "Tomate", "porcion": "1 unidad mediana (120g)", "fibra": 1.4, "tipo": "mixta" },
+          { "id": "calabacin", "nombre": "Calabacín", "porcion": "1 plato (150g)", "fibra": 1.5, "tipo": "mixta" },
+          { "id": "berenjena", "nombre": "Berenjena", "porcion": "1 plato (150g)", "fibra": 4.5, "tipo": "mixta" },
+          { "id": "coliflor", "nombre": "Coliflor", "porcion": "1 plato (150g)", "fibra": 3.0, "tipo": "mixta" },
+          { "id": "repollo", "nombre": "Repollo / col", "porcion": "1 plato (150g)", "fibra": 3.8, "tipo": "mixta" },
+          { "id": "aguacate", "nombre": "Aguacate", "porcion": "½ unidad (75g)", "fibra": 5.0, "tipo": "mixta" }
+        ]},
+      { "id": "frutas", "nombre": "Frutas", "icono": "🍎", "descripcion": "Pectinas · come la piel cuando puedas",
+        "alimentos": [
+          { "id": "frambuesas", "nombre": "Frambuesas", "porcion": "1 puñado (100g)", "fibra": 6.5, "tipo": "soluble" },
+          { "id": "moras", "nombre": "Moras", "porcion": "1 puñado (100g)", "fibra": 5.3, "tipo": "soluble" },
+          { "id": "pera", "nombre": "Pera con piel", "porcion": "1 unidad mediana (170g)", "fibra": 5.3, "tipo": "soluble" },
+          { "id": "manzana", "nombre": "Manzana con piel", "porcion": "1 unidad mediana (180g)", "fibra": 4.3, "tipo": "soluble" },
+          { "id": "higos_frescos", "nombre": "Higos frescos", "porcion": "2 unidades (100g)", "fibra": 2.9, "tipo": "soluble" },
+          { "id": "higos_secos", "nombre": "Higos secos", "porcion": "3 unidades (60g)", "fibra": 5.9, "tipo": "soluble" },
+          { "id": "kiwi", "nombre": "Kiwi", "porcion": "1 unidad (75g)", "fibra": 2.3, "tipo": "mixta" },
+          { "id": "naranja", "nombre": "Naranja", "porcion": "1 unidad mediana (140g)", "fibra": 3.4, "tipo": "soluble" },
+          { "id": "platano_maduro", "nombre": "Plátano maduro", "porcion": "1 unidad (120g)", "fibra": 3.1, "tipo": "mixta" },
+          { "id": "platano_verde", "nombre": "Plátano verde", "porcion": "1 unidad (120g)", "fibra": 3.6, "tipo": "RS" },
+          { "id": "granada", "nombre": "Granada", "porcion": "½ unidad (100g)", "fibra": 4.0, "tipo": "mixta" },
+          { "id": "arandanos", "nombre": "Arándanos", "porcion": "1 puñado (100g)", "fibra": 2.4, "tipo": "mixta" },
+          { "id": "fresas", "nombre": "Fresas", "porcion": "1 puñado (100g)", "fibra": 2.0, "tipo": "soluble" },
+          { "id": "ciruelas_pasas", "nombre": "Ciruelas pasas", "porcion": "5 unidades (40g)", "fibra": 2.8, "tipo": "soluble" },
+          { "id": "caqui", "nombre": "Caqui", "porcion": "1 unidad (170g)", "fibra": 6.1, "tipo": "soluble" }
+        ]},
+      { "id": "frutos_secos", "nombre": "Frutos secos y semillas", "icono": "🌰", "descripcion": "Concentrado de fibra · porciones pequeñas",
+        "alimentos": [
+          { "id": "chia", "nombre": "Semillas de chía", "porcion": "1 cda (15g)", "fibra": 5.2, "tipo": "soluble" },
+          { "id": "lino", "nombre": "Semillas de lino", "porcion": "1 cda (15g)", "fibra": 4.1, "tipo": "soluble" },
+          { "id": "canamo", "nombre": "Semillas de cáñamo", "porcion": "1 cda (15g)", "fibra": 0.6, "tipo": "mixta" },
+          { "id": "sem_calabaza", "nombre": "Semillas de calabaza", "porcion": "1 puñado (30g)", "fibra": 2.0, "tipo": "insoluble" },
+          { "id": "sem_girasol", "nombre": "Semillas de girasol", "porcion": "1 puñado (30g)", "fibra": 2.6, "tipo": "insoluble" },
+          { "id": "almendras", "nombre": "Almendras", "porcion": "1 puñado (30g)", "fibra": 3.8, "tipo": "insoluble" },
+          { "id": "avellanas", "nombre": "Avellanas", "porcion": "1 puñado (30g)", "fibra": 2.9, "tipo": "insoluble" },
+          { "id": "nueces", "nombre": "Nueces", "porcion": "1 puñado (30g)", "fibra": 2.0, "tipo": "insoluble" },
+          { "id": "pistachos", "nombre": "Pistachos", "porcion": "1 puñado (30g)", "fibra": 3.2, "tipo": "insoluble" },
+          { "id": "anacardos", "nombre": "Anacardos", "porcion": "1 puñado (30g)", "fibra": 1.0, "tipo": "mixta" }
+        ]},
+      { "id": "tuberculos", "nombre": "Tubérculos y raíces", "icono": "🥔", "descripcion": "Almidón resistente cuando se enfrían",
+        "alimentos": [
+          { "id": "boniato", "nombre": "Boniato cocido", "porcion": "1 unidad mediana (150g)", "fibra": 5.0, "tipo": "soluble" },
+          { "id": "patata_caliente", "nombre": "Patata cocida (caliente)", "porcion": "1 unidad mediana (150g)", "fibra": 2.7, "tipo": "insoluble" },
+          { "id": "patata_fria", "nombre": "Patata cocida y fría 24h", "porcion": "1 unidad mediana (150g)", "fibra": 2.7, "tipo": "RS" },
+          { "id": "remolacha", "nombre": "Remolacha cocida", "porcion": "1 plato (150g)", "fibra": 3.0, "tipo": "insoluble" },
+          { "id": "yuca", "nombre": "Yuca cocida", "porcion": "1 plato (150g)", "fibra": 2.7, "tipo": "insoluble" },
+          { "id": "nabo", "nombre": "Nabo cocido", "porcion": "1 plato (150g)", "fibra": 2.7, "tipo": "insoluble" }
+        ]}
+    ]
+  };
+
+  // ================================
+  // ESTADO GLOBAL
+  // ================================
+  const state = {
+    selections: {},
+    conditions: new Set(),
+    safetyPassed: false,
+    emailSubmitted: false,
+    currentScreen: 'screen1'
+  };
+
+  const $ = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+
+  // ================================
+  // NAVEGACIÓN ENTRE PANTALLAS
+  // ================================
+  function navigateTo(screenId) {
+    // Verificar que el botón no esté deshabilitado
+    $$('.screen').forEach(s => s.classList.remove('active'));
+    const target = $('#' + screenId);
+    if (!target) return;
+    target.classList.add('active');
+    state.currentScreen = screenId;
+
+    // Sticky counter solo visible en pantalla 2
+    const sticky = $('#stickyCounter');
+    if (screenId === 'screen2') {
+      sticky.classList.add('visible');
+      document.body.classList.add('has-sticky');
+    } else {
+      sticky.classList.remove('visible');
+      document.body.classList.remove('has-sticky');
+    }
+
+    // Si entra en pantalla 3, llenar preview de datos
+    if (screenId === 'screen3') {
+      renderResultPreview();
+    }
+
+    // Scroll arriba
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // Delegación de eventos para navegación
+  document.addEventListener('click', (e) => {
+    const navBtn = e.target.closest('[data-nav]');
+    if (!navBtn) return;
+
+    // No navegar si está disabled
+    if (navBtn.classList.contains('disabled')) {
+      e.preventDefault();
+      // Si es el CTA principal de pantalla 1 con banderas marcadas, scroll a la alerta
+      if (navBtn.id === 'ctaToScreen2') {
+        $('#alertBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+
+    // Si es el CTA de pantalla 1, marcar safety check
+    if (navBtn.id === 'ctaToScreen2') {
+      state.safetyPassed = true;
+    }
+
+    const target = navBtn.dataset.nav;
+    navigateTo(target);
+  });
+
+  // ================================
+  // PANTALLA 1: BANDERAS ROJAS
+  // ================================
+  function bindRedFlags() {
+    const flagChecks = $$('.red-flag-check');
+    const alertBox = $('#alertBox');
+    const ctaButton = $('#ctaToScreen2');
+
+    flagChecks.forEach(cb => {
+      cb.addEventListener('change', () => {
+        const anyChecked = flagChecks.some(c => c.checked);
+        alertBox.classList.toggle('visible', anyChecked);
+        ctaButton.classList.toggle('disabled', anyChecked);
+        ctaButton.setAttribute('aria-disabled', anyChecked);
+      });
+    });
+  }
+
+  // ================================
+  // PANTALLA 2: ACORDEÓN DE CONTRAINDICACIONES
+  // ================================
+  function bindContraAccordion() {
+    const acc = $('#contraAccordion');
+    const trigger = $('.accordion-trigger', acc);
+
+    trigger.addEventListener('click', () => {
+      const isOpen = acc.classList.contains('open');
+      acc.classList.toggle('open');
+      trigger.setAttribute('aria-expanded', !isOpen);
+    });
+
+    $$('.contra-check').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const condition = cb.dataset.condition;
+        if (cb.checked) state.conditions.add(condition);
+        else state.conditions.delete(condition);
+
+        $('#contraWarning').classList.toggle('visible', state.conditions.size > 0);
+        persistState();
+      });
+    });
+  }
+
+  // ================================
+  // PANTALLA 2: RENDER CATEGORÍAS Y ALIMENTOS
+  // ================================
+  function renderCategories(categorias) {
+    const container = $('#categoriesContainer');
+    container.classList.remove('loading');
+    container.innerHTML = '';
+    container.style.display = 'flex';
+    container.style.flexDirection = 'column';
+    container.style.gap = '12px';
+
+    categorias.forEach(cat => {
+      const accordion = document.createElement('div');
+      accordion.className = 'accordion';
+      accordion.dataset.category = cat.id;
+
+      accordion.innerHTML = `
+        <button class="accordion-trigger" type="button" aria-expanded="false">
+          <div class="accordion-trigger-content">
+            <span class="accordion-icon">${cat.icono}</span>
+            <div class="accordion-titles">
+              <span class="accordion-title">${cat.nombre}</span>
+              <span class="accordion-subtitle">${cat.descripcion}</span>
+            </div>
+          </div>
+          <div class="accordion-meta">
+            <span class="accordion-count empty" data-cat-count="${cat.id}">0</span>
+            <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </button>
+        <div class="accordion-content">
+          <div class="accordion-inner">
+            ${cat.alimentos.map(f => renderFoodItem(f, cat.id)).join('')}
+          </div>
+        </div>`;
+
+      container.appendChild(accordion);
+    });
+
+    bindCategoryAccordions();
+    bindStepperEvents();
+  }
+
+  function renderFoodItem(food, catId) {
+    return `
+      <div class="food-item" data-food="${food.id}" data-category="${catId}">
+        <div class="food-info">
+          <span class="food-name">${food.nombre}</span>
+          <span class="food-meta">
+            <span class="food-meta-portion">${food.porcion}</span>
+            <span aria-hidden="true">·</span>
+            <span class="food-meta-fiber">${food.fibra}g fibra</span>
+          </span>
+        </div>
+        <div class="stepper">
+          <button class="stepper-btn minus" type="button" data-action="minus" data-food-id="${food.id}" aria-label="Quitar porción" disabled>−</button>
+          <span class="stepper-value zero" data-food-value="${food.id}">0</span>
+          <button class="stepper-btn plus" type="button" data-action="plus" data-food-id="${food.id}" data-fiber="${food.fibra}" data-tipo="${food.tipo}" data-cat="${catId}" aria-label="Añadir porción">+</button>
+        </div>
+      </div>`;
+  }
+
+  function bindCategoryAccordions() {
+    $$('#categoriesContainer .accordion-trigger').forEach(trigger => {
+      trigger.addEventListener('click', () => {
+        const accordion = trigger.closest('.accordion');
+        const isOpen = accordion.classList.contains('open');
+        accordion.classList.toggle('open');
+        trigger.setAttribute('aria-expanded', !isOpen);
+      });
+    });
+  }
+
+  // ================================
+  // STEPPER (event delegation)
+  // ================================
+  function bindStepperEvents() {
+    $('#categoriesContainer').addEventListener('click', (e) => {
+      const btn = e.target.closest('.stepper-btn');
+      if (!btn) return;
+
+      const foodId = btn.dataset.foodId;
+      const action = btn.dataset.action;
+
+      if (action === 'plus') {
+        const fiber = parseFloat(btn.dataset.fiber);
+        const tipo = btn.dataset.tipo;
+        const catId = btn.dataset.cat;
+
+        if (!state.selections[foodId]) {
+          state.selections[foodId] = { count: 0, fiber, tipo, categoryId: catId };
+        }
+        state.selections[foodId].count += 1;
+      } else if (action === 'minus') {
+        if (state.selections[foodId] && state.selections[foodId].count > 0) {
+          state.selections[foodId].count -= 1;
+          if (state.selections[foodId].count === 0) {
+            delete state.selections[foodId];
+          }
+        }
+      }
+
+      const catId = action === 'plus' ? btn.dataset.cat : findCatForFood(foodId);
+      updateFoodItemUI(foodId);
+      updateCategoryCount(catId);
+      updateCounter();
+      persistState();
+    });
+  }
+
+  function findCatForFood(foodId) {
+    for (const cat of FOODS_DATA.categorias) {
+      if (cat.alimentos.some(f => f.id === foodId)) return cat.id;
+    }
+    return null;
+  }
+
+  // ================================
+  // UPDATE UI HELPERS
+  // ================================
+  function totalFiber() {
+    return Object.values(state.selections).reduce((acc, s) => acc + s.count * s.fiber, 0);
+  }
+
+  function totalSelections() {
+    return Object.values(state.selections).reduce((acc, s) => acc + s.count, 0);
+  }
+
+  function categoryCount(catId) {
+    return Object.values(state.selections)
+      .filter(s => s.categoryId === catId)
+      .reduce((acc, s) => acc + s.count, 0);
+  }
+
+  function updateFoodItemUI(foodId) {
+    const count = state.selections[foodId]?.count || 0;
+    const valueEl = $(`[data-food-value="${foodId}"]`);
+    const minusBtn = $(`.stepper-btn.minus[data-food-id="${foodId}"]`);
+    const item = $(`.food-item[data-food="${foodId}"]`);
+
+    if (valueEl) {
+      valueEl.textContent = count;
+      valueEl.classList.toggle('zero', count === 0);
+    }
+    if (minusBtn) minusBtn.disabled = count === 0;
+    if (item) item.classList.toggle('active', count > 0);
+  }
+
+  function updateCategoryCount(catId) {
+    if (!catId) return;
+    const count = categoryCount(catId);
+    const badge = $(`[data-cat-count="${catId}"]`);
+    if (badge) {
+      badge.textContent = count;
+      badge.classList.toggle('empty', count === 0);
+    }
+  }
+
+  function updateCounter() {
+    const total = totalFiber();
+    const numEl = $('#counterNumber');
+    const cta = $('#ctaResult');
+
+    numEl.textContent = total.toFixed(1);
+    numEl.classList.toggle('has-value', total > 0);
+    cta.classList.toggle('disabled', totalSelections() === 0);
+  }
+
+  // ================================
+  // PANTALLA 3: RENDER RESULTADO
+  // ================================
+
+  // Niveles del semáforo según total de fibra (g/día)
+  function getLevel(total) {
+    if (total >= 30) return 'optimo';
+    if (total >= 25) return 'aceptable';
+    if (total >= 15) return 'insuficiente';
+    return 'bajo';
+  }
+
+  // Etiquetas y mensajes del semáforo (visibles sin gate)
+  const SEMAPHORE_CONTENT = {
+    optimo: {
+      label: 'Óptimo',
+      message: 'Excelente. Estás alimentando tu microbiota en zona antiinflamatoria.'
+    },
+    aceptable: {
+      label: 'Aceptable',
+      message: 'Cubres el mínimo recomendado. Hay margen para optimizar y entrar en zona antiinflamatoria.'
+    },
+    insuficiente: {
+      label: 'Insuficiente',
+      message: 'Como el 80% de españoles, te falta para alcanzar el mínimo recomendado.'
+    },
+    bajo: {
+      label: 'Bajo',
+      message: 'Tu intestino te está pidiendo más fibra. Empezamos paso a paso.'
+    }
+  };
+
+  // Insights personalizados (revelados tras email)
+  // Combinan nivel + tipo de fibra dominante
+  function buildInsight(total, breakdown) {
+    const level = getLevel(total);
+
+    // Determinar tipo de fibra dominante
+    const types = Object.entries(breakdown).sort((a, b) => b[1] - a[1]);
+    const dominantType = types[0]?.[0];
+    const totalSum = total;
+    const dominantPct = totalSum > 0 ? Math.round((types[0][1] / totalSum) * 100) : 0;
+
+    const typeLabels = {
+      soluble: 'soluble',
+      insoluble: 'insoluble',
+      prebiotica: 'prebiótica',
+      mixta: 'mixta',
+      RS: 'almidón resistente'
+    };
+
+    const dominantLabel = typeLabels[dominantType] || 'mixta';
+
+    let mainMessage = '';
+    if (level === 'optimo') {
+      mainMessage = `Excelente perfil. La pregunta ahora es la <strong>diversidad</strong>: ¿son los mismos alimentos cada día? Una microbiota diversa requiere ~30 plantas distintas a la semana.`;
+    } else if (level === 'aceptable') {
+      const falta = (30 - total).toFixed(1);
+      mainMessage = `Ya cubres el mínimo. Para entrar en zona <strong>antiinflamatoria</strong>, te faltan solo <strong>${falta}g</strong>. Pequeños ajustes pueden marcar la diferencia.`;
+    } else if (level === 'insuficiente') {
+      const falta = (25 - total).toFixed(1);
+      mainMessage = `Te faltan <strong>${falta}g</strong> para alcanzar el mínimo recomendado. La buena noticia: con pequeños ajustes consistentes — un alimento más por comida, acompañado de buena hidratación — llegas sin esfuerzo.`;
+    } else {
+      const falta = (25 - total).toFixed(1);
+      mainMessage = `Hay margen importante: te faltan <strong>${falta}g</strong> para el mínimo. <em>No subas de golpe</em> — incrementa unos 5g por semana y acompaña con buena hidratación (1.5–2L de agua al día) para que tu intestino se adapte sin gases ni hinchazón.`;
+    }
+
+    // Añadir mención a tipo dominante si hay datos
+    let typeMention = '';
+    if (totalSum > 0 && dominantPct >= 30) {
+      typeMention = ` Tu fibra es mayormente <em>${dominantLabel}</em>`;
+      if (dominantType === 'prebiotica') {
+        typeMention += ' — el alimento estrella de tu microbiota.';
+      } else if (dominantType === 'soluble') {
+        typeMention += ' — buena para colesterol y glucosa.';
+      } else if (dominantType === 'insoluble') {
+        typeMention += ' — buena para tránsito intestinal. Te conviene añadir más fibra fermentable (legumbres, avena).';
+      } else if (dominantType === 'RS') {
+        typeMention += ' — fermenta lentamente y alimenta bacterias que producen butirato.';
+      } else {
+        typeMention += '.';
+      }
+    }
+
+    return mainMessage + typeMention;
+  }
+
+  // Sugerencias de alimentos según déficit
+  // Devuelve 3 alimentos con icono, nombre, porción y g de fibra
+  // ============================================================
+  // SUGERENCIAS BIO-INDIVIDUALES
+  // ============================================================
+  // Pool ampliado con metadata bio-individual:
+  //   - category: legumbres | cereales | frutas | frutos_secos | verduras_prebioticas | tuberculos
+  //               (usada para diversidad de categorías en sugerencias)
+  //   - lowFodmap: apto para SII (excluye inulina/FOS/GOS altos)
+  //   - solubleDominant: apto para Crohn/colitis (prefiere soluble sobre insoluble)
+  //   - tipo: soluble | insoluble | prebiotica | RS | mixta (para anti-repetición)
+  //   - levels: niveles donde es relevante (bajo/insuficiente/aceptable/optimo)
+  // ------------------------------------------------------------
+  const SUGGESTION_POOL = [
+    // SOLUBLE / CEREALES (apta SII, apta Crohn) — entrada suave
+    { icon: '🌾', name: '1 bol de avena cocida', meta: 'Beta-glucanos, suave para el intestino', fiber: 3.4, tipo: 'soluble', category: 'cereales', lowFodmap: true, solubleDominant: true, levels: ['bajo', 'insuficiente'] },
+
+    // FRUTAS (varían en lowFodmap)
+    { icon: '🍐', name: '1 pera con piel', meta: 'Pectina · snack o postre', fiber: 5.3, tipo: 'soluble', category: 'frutas', lowFodmap: false, solubleDominant: true, levels: ['bajo', 'insuficiente', 'aceptable'] },
+    { icon: '🍌', name: '1 plátano maduro', meta: 'Suave, fácil de digerir', fiber: 3.1, tipo: 'mixta', category: 'frutas', lowFodmap: true, solubleDominant: true, levels: ['bajo'] },
+    { icon: '🥝', name: '2 kiwis', meta: 'Pectina + enzima actinidina', fiber: 4.6, tipo: 'mixta', category: 'frutas', lowFodmap: true, solubleDominant: true, levels: ['bajo', 'insuficiente'] },
+    { icon: '🍊', name: '1 naranja', meta: 'Pectina cítrica', fiber: 3.4, tipo: 'soluble', category: 'frutas', lowFodmap: true, solubleDominant: true, levels: ['bajo', 'insuficiente'] },
+    { icon: '🍓', name: '1 puñado de frambuesas', meta: 'En yogur o avena', fiber: 6.5, tipo: 'soluble', category: 'frutas', lowFodmap: true, solubleDominant: true, levels: ['insuficiente', 'aceptable'] },
+
+    // SOLUBLE / SEMILLAS (apta SII, dosis controlada)
+    { icon: '🌱', name: '2 cdas de chía hidratada', meta: 'En yogur o batido (deja remojar 10 min)', fiber: 10.4, tipo: 'soluble', category: 'frutos_secos', lowFodmap: true, solubleDominant: true, levels: ['bajo', 'insuficiente', 'aceptable'] },
+    { icon: '🌾', name: '1 cda de lino molido', meta: 'En yogur o ensalada', fiber: 4.1, tipo: 'soluble', category: 'frutos_secos', lowFodmap: true, solubleDominant: true, levels: ['bajo', 'insuficiente', 'aceptable'] },
+
+    // INSOLUBLE / FRUTOS SECOS (no SII friendly en cantidad alta, OK en bajas)
+    { icon: '🌰', name: '1 puñado de almendras', meta: 'Media mañana o merienda', fiber: 3.8, tipo: 'insoluble', category: 'frutos_secos', lowFodmap: true, solubleDominant: false, levels: ['insuficiente', 'aceptable'] },
+    { icon: '🥜', name: '1 puñado de nueces', meta: 'Omega-3 + fibra', fiber: 2.0, tipo: 'insoluble', category: 'frutos_secos', lowFodmap: true, solubleDominant: false, levels: ['insuficiente', 'aceptable'] },
+
+    // LEGUMBRES (alta fibra, NO con SII por GOS)
+    { icon: '🫘', name: '½ taza de lentejas', meta: 'En sopa, ensalada o guarnición', fiber: 7.9, tipo: 'prebiotica', category: 'legumbres', lowFodmap: false, solubleDominant: true, levels: ['insuficiente', 'aceptable'] },
+    { icon: '🫛', name: '½ taza de garbanzos', meta: 'Hummus o salteados', fiber: 7.6, tipo: 'prebiotica', category: 'legumbres', lowFodmap: false, solubleDominant: true, levels: ['insuficiente', 'aceptable'] },
+
+    // VERDURAS / GRASAS SALUDABLES
+    { icon: '🥑', name: '½ aguacate', meta: 'Con tu ensalada o tostada', fiber: 5.0, tipo: 'mixta', category: 'verduras', lowFodmap: true, solubleDominant: true, levels: ['bajo', 'insuficiente'] },
+
+    // VERDURAS PREBIÓTICAS (NO con SII)
+    { icon: '🌿', name: '1 alcachofa', meta: 'Inulina · prebiótico estrella', fiber: 6.5, tipo: 'prebiotica', category: 'verduras_prebioticas', lowFodmap: false, solubleDominant: true, levels: ['aceptable', 'optimo'] },
+    { icon: '🌱', name: 'Endibia / achicoria', meta: 'Inulina de alta calidad', fiber: 2.5, tipo: 'prebiotica', category: 'verduras_prebioticas', lowFodmap: false, solubleDominant: true, levels: ['aceptable', 'optimo'] },
+
+    // TUBÉRCULOS / ALMIDÓN RESISTENTE
+    { icon: '🥔', name: 'Patata cocida y enfriada 24h', meta: 'Almidón resistente Tipo 3 · come fría', fiber: 2.7, tipo: 'RS', category: 'tuberculos', lowFodmap: true, solubleDominant: true, levels: ['aceptable', 'optimo'] },
+    { icon: '🍠', name: '1 boniato cocido', meta: 'Pectina + RS si lo enfrías', fiber: 5.0, tipo: 'soluble', category: 'tuberculos', lowFodmap: true, solubleDominant: true, levels: ['insuficiente', 'aceptable'] },
+    { icon: '🍌', name: '1 plátano verde', meta: 'Almidón resistente Tipo 2', fiber: 3.6, tipo: 'RS', category: 'frutas', lowFodmap: true, solubleDominant: true, levels: ['aceptable', 'optimo'] }
+  ];
+
+  function buildSuggestions(total) {
+    const level = getLevel(total);
+    const conditions = state.conditions;
+
+    // CASO ESPECIAL: obstrucción → no sugerir, derivar a profesional
+    if (conditions.has('obstruccion')) {
+      return [{
+        icon: '⚕️',
+        name: 'Consulta con tu profesional antes de aumentar fibra',
+        meta: 'Con obstrucción o estenosis, las recomendaciones genéricas no son seguras',
+        isWarning: true
+      }];
+    }
+
+    // 1. Filtrar pool por nivel
+    let pool = SUGGESTION_POOL.filter(s => s.levels.includes(level));
+
+    // 2. Filtrar por condiciones (más restrictivo primero)
+    if (conditions.has('sii')) {
+      pool = pool.filter(s => s.lowFodmap === true);
+    }
+    if (conditions.has('crohn') || conditions.has('diverticular')) {
+      // Priorizar soluble-dominant
+      pool = pool.filter(s => s.solubleDominant === true);
+    }
+
+    // 3. Anti-repetición por TIPO de fibra ya dominante (>40% del total)
+    const consumedByType = {};
+    Object.values(state.selections).forEach(sel => {
+      consumedByType[sel.tipo] = (consumedByType[sel.tipo] || 0) + (sel.count * sel.fiber);
+    });
+
+    let dominantType = null;
+    if (total > 5) {
+      const sorted = Object.entries(consumedByType).sort((a, b) => b[1] - a[1]);
+      if (sorted.length && sorted[0][1] / total > 0.4) {
+        dominantType = sorted[0][0];
+      }
+    }
+
+    // 4. Anti-repetición por CATEGORÍA ya consumida (>50% de las porciones)
+    //    Si ya comió mucho de una categoría, despriorizamos esa categoría en sugerencias
+    const consumedByCat = {};
+    let totalSelections = 0;
+    Object.values(state.selections).forEach(sel => {
+      consumedByCat[sel.categoryId] = (consumedByCat[sel.categoryId] || 0) + sel.count;
+      totalSelections += sel.count;
+    });
+
+    const overusedCategories = new Set();
+    if (totalSelections >= 2) {
+      Object.entries(consumedByCat).forEach(([cat, count]) => {
+        if (count / totalSelections > 0.5) {
+          overusedCategories.add(cat);
+        }
+      });
+    }
+
+    // 5. Score: combinar prioridad por fibra + penalizar tipo dominante + penalizar categoría sobre-consumida
+    pool = pool.map(s => {
+      let score = s.fiber;
+      if (s.tipo === dominantType) score -= 5;          // penalización por tipo ya dominante
+      if (overusedCategories.has(s.category)) score -= 3; // penalización por categoría ya consumida
+      return { ...s, _score: score };
+    }).sort((a, b) => b._score - a._score);
+
+    // 6. Selección final con DIVERSIDAD DE CATEGORÍAS:
+    //    Recorrer el pool ordenado y elegir 3 con máximo 1 por categoría
+    //    (si tras esa restricción no llegamos a 3, relajamos a máximo 2 por categoría)
+    const selectByDiversity = (maxPerCat) => {
+      const result = [];
+      const catCount = {};
+      for (const s of pool) {
+        const c = s.category;
+        if ((catCount[c] || 0) < maxPerCat) {
+          result.push(s);
+          catCount[c] = (catCount[c] || 0) + 1;
+          if (result.length === 3) break;
+        }
+      }
+      return result;
+    };
+
+    let final = selectByDiversity(1);
+    if (final.length < 3) final = selectByDiversity(2);
+    if (final.length < 3) final = pool.slice(0, 3); // fallback final
+
+    // 7. Si tras filtros queda <3 (porque condiciones eliminan demasiado), completar con neutros seguros
+    if (final.length < 3) {
+      const fillers = SUGGESTION_POOL
+        .filter(s => s.lowFodmap && s.solubleDominant && !final.find(f => f.name === s.name))
+        .slice(0, 3 - final.length);
+      final = final.concat(fillers);
+    }
+
+    // Limpiar la propiedad temporal _score antes de devolver
+    return final.slice(0, 3).map(({ _score, ...rest }) => rest);
+  }
+
+  // Aviso personalizado por condiciones marcadas
+  function buildConditionsNote(conditions) {
+    if (conditions.size === 0) return null;
+
+    const messages = [];
+
+    if (conditions.has('sii')) {
+      messages.push('Tienes SII marcado. Algunos prebióticos como inulina y FOS (cebolla, ajo, alcachofa) pueden empeorar síntomas. Te conviene introducir cambios gradualmente y considerar protocolo FODMAP con un profesional.');
+    }
+    if (conditions.has('crohn') || conditions.has('diverticular')) {
+      messages.push('Con tu condición digestiva, conviene ajustar el tipo de fibra (más soluble, menos insoluble) y hacer cambios bajo supervisión profesional.');
+    }
+    if (conditions.has('obstruccion')) {
+      messages.push('Con obstrucción o estenosis, la fibra puede empeorar el cuadro. Consulta con tu profesional antes de cualquier cambio.');
+    }
+    if (conditions.has('alergias')) {
+      messages.push('Recuerda revisar las sugerencias contra tus alergias diagnosticadas antes de incorporar cualquier alimento nuevo.');
+    }
+
+    return messages.join(' ');
+  }
+
+  // Render principal de Pantalla 3
+  function renderResultPreview() {
+    const total = totalFiber();
+    const level = getLevel(total);
+
+    // Big number
+    $('#bigNumber').textContent = total.toFixed(1);
+
+    // Semáforo
+    const sem = $('#semaphore');
+    sem.classList.remove('optimo', 'aceptable', 'insuficiente', 'bajo');
+    sem.classList.add(level);
+    $('#semaphoreLabel').textContent = SEMAPHORE_CONTENT[level].label;
+    $('#semaphoreMessage').textContent = SEMAPHORE_CONTENT[level].message;
+
+    // Barra horizontal — posición del marker (0-50g range mapped to 0-100%)
+    // Usamos 50g como tope visual para que valores típicos queden bien posicionados
+    const MAX_VISUAL = 50;
+    const userPct = Math.min(100, (total / MAX_VISUAL) * 100);
+    $('#userMarker').style.left = userPct + '%';
+    $('#userLabel').style.left = userPct + '%';
+    $('#userLabel').textContent = `Tú · ${total.toFixed(1)}g`;
+
+    // Hidden inputs para MailerLite
+    $('#hiddenFibraTotal').value = total.toFixed(2);
+    $('#hiddenCondiciones').value = [...state.conditions].join(',');
+    $('#hiddenNivel').value = level;
+
+    // Si ya envió email antes (en sesión actual), mostrar revealed content
+    if (state.emailSubmitted) {
+      revealContent();
+    }
+  }
+
+  // Revelar contenido tras envío de email
+  function revealContent() {
+    const total = totalFiber();
+    const breakdown = {};
+    Object.values(state.selections).forEach(s => {
+      breakdown[s.tipo] = (breakdown[s.tipo] || 0) + (s.count * s.fiber);
+    });
+
+    // Insight personalizado
+    $('#insightText').innerHTML = buildInsight(total, breakdown);
+
+    // Sugerencias
+    const suggestions = buildSuggestions(total);
+    const suggestionsHtml = suggestions.map(s => {
+      // Caso especial: warning de obstrucción → render sin tag de fibra
+      if (s.isWarning) {
+        return `
+          <li class="suggestion-item suggestion-warning">
+            <span class="suggestion-icon" aria-hidden="true">${s.icon}</span>
+            <div class="suggestion-content">
+              <div class="suggestion-name">${s.name}</div>
+              <div class="suggestion-meta">${s.meta}</div>
+            </div>
+          </li>`;
+      }
+      return `
+        <li class="suggestion-item">
+          <span class="suggestion-icon" aria-hidden="true">${s.icon}</span>
+          <div class="suggestion-content">
+            <div class="suggestion-name">${s.name}</div>
+            <div class="suggestion-meta">${s.meta}</div>
+          </div>
+          <span class="suggestion-fiber">+${s.fiber}g</span>
+        </li>`;
+    }).join('');
+    $('#suggestionsList').innerHTML = suggestionsHtml;
+
+    // Aviso por condiciones
+    const condNote = buildConditionsNote(state.conditions);
+    if (condNote) {
+      $('#conditionsNote').style.display = 'block';
+      $('#conditionsText').textContent = condNote;
+    } else {
+      $('#conditionsNote').style.display = 'none';
+    }
+
+    // Mostrar sección revelada, ocultar gate
+    $('#emailGate').style.display = 'none';
+    $('#revealedContent').classList.add('visible');
+  }
+
+  // ================================
+  // FORM EMAIL (placeholder, sustituir por MailerLite)
+  // ================================
+  function bindEmailForm() {
+    const form = $('#emailForm');
+    if (!form) return;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const input = $('#emailInput');
+      const error = $('#emailError');
+      const email = input.value.trim();
+
+      // Validación simple
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        input.classList.add('error');
+        error.classList.add('visible');
+        input.focus();
+        return;
+      }
+
+      input.classList.remove('error');
+      error.classList.remove('visible');
+
+      // Marcar como enviado y revelar contenido.
+      // Todo el estado del email (flag y valor) → sessionStorage.
+      // Si cierra el navegador y vuelve, sesión nueva: pedimos email otra vez,
+      // calculadora limpia, sin restos de la sesión anterior.
+      state.emailSubmitted = true;
+      try {
+        sessionStorage.setItem('gb_email', email);
+        sessionStorage.setItem('gb_email_submitted', 'true');
+      } catch (err) { /* silent */ }
+
+      // Aquí en producción: el form embebido de MailerLite enviará los datos automáticamente
+      // a su backend. El submit handler queda como capa de UX (validación + reveal).
+      revealContent();
+
+      // Scroll al insight revelado
+      setTimeout(() => {
+        $('#revealedContent').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    });
+
+    // Quitar error al escribir
+    $('#emailInput').addEventListener('input', () => {
+      $('#emailInput').classList.remove('error');
+      $('#emailError').classList.remove('visible');
+    });
+  }
+
+  // ================================
+  // BIBLIOGRAFÍA TOGGLE
+  // ================================
+  function bindBiblioToggle() {
+    const toggle = $('#biblioToggle');
+    const content = $('#biblioContent');
+    if (!toggle || !content) return;
+
+    toggle.addEventListener('click', () => {
+      const isOpen = content.classList.contains('visible');
+      content.classList.toggle('visible');
+      toggle.textContent = isOpen ? 'Ver fuentes científicas →' : 'Ocultar fuentes ↑';
+    });
+  }
+
+  // ================================
+  // PERSISTENCIA
+  // ================================
+  // Filosofía: sesión efímera completa.
+  // Todo el estado se borra al cerrar el navegador (sessionStorage).
+  // Esto se alinea con el uso del producto como "diagnóstico puntual" —
+  // cada nueva visita debe empezar limpio.
+  function persistState() {
+    try {
+      sessionStorage.setItem('gb_selections', JSON.stringify(state.selections));
+      sessionStorage.setItem('gb_conditions', JSON.stringify([...state.conditions]));
+      sessionStorage.setItem('gb_total_fiber', totalFiber().toFixed(2));
+    } catch (err) { /* silent */ }
+  }
+
+  function restoreState() {
+    try {
+      // LIMPIEZA de valores legacy en localStorage (de versiones anteriores del prototipo).
+      // En esta versión todo el estado vive en sessionStorage para ser per-sesión.
+      // Esta limpieza solo se ejecuta una vez y no afecta el funcionamiento normal.
+      ['gb_selections', 'gb_conditions', 'gb_total_fiber', 'gb_email_submitted', 'gb_email']
+        .forEach(k => {
+          if (localStorage.getItem(k) !== null) localStorage.removeItem(k);
+        });
+
+      const savedSel = sessionStorage.getItem('gb_selections');
+      const savedCond = sessionStorage.getItem('gb_conditions');
+      const savedEmail = sessionStorage.getItem('gb_email_submitted');
+
+      if (savedSel) {
+        state.selections = JSON.parse(savedSel);
+        Object.keys(state.selections).forEach(updateFoodItemUI);
+        const cats = new Set(Object.values(state.selections).map(s => s.categoryId));
+        cats.forEach(updateCategoryCount);
+      }
+
+      if (savedCond) {
+        const conds = JSON.parse(savedCond);
+        state.conditions = new Set(conds);
+        conds.forEach(c => {
+          const cb = $(`.contra-check[data-condition="${c}"]`);
+          if (cb) cb.checked = true;
+        });
+        if (conds.length > 0) {
+          $('#contraWarning').classList.add('visible');
+          $('#contraAccordion').classList.add('open');
+          $('#contraAccordion .accordion-trigger').setAttribute('aria-expanded', 'true');
+        }
+      }
+
+      if (savedEmail === 'true') {
+        state.emailSubmitted = true;
+      }
+    } catch (err) { /* silent */ }
+  }
+
+  // ================================
+  // INIT
+  // ================================
+  document.addEventListener('DOMContentLoaded', () => {
+    bindRedFlags();
+    bindContraAccordion();
+    renderCategories(FOODS_DATA.categorias);
+    bindEmailForm();
+    bindBiblioToggle();
+    restoreState();
+    updateCounter();
+  });
+</script>
+
+</body>
+</html>
